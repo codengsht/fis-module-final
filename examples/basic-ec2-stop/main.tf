@@ -51,6 +51,7 @@ module "ec2_stop_experiment" {
   name        = "basic-ec2-stop"
   description = "Basic EC2 instance stop experiment"
   role_arn    = aws_iam_role.fis.arn
+  region      = "us-east-1"
 
   tags = {
     Environment = "development"

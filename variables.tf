@@ -8,6 +8,17 @@ variable "description" {
   description = "Description of the experiment template"
 }
 
+variable "region" {
+  type        = string
+  description = "AWS region for the experiment template"
+  default     = null
+
+  validation {
+    condition     = var.region == null || contains(["us-east-1", "us-west-2"], var.region)
+    error_message = "Region must be us-east-1 or us-west-2."
+  }
+}
+
 variable "role_arn" {
   type        = string
   description = "IAM role ARN for FIS to assume during experiments"

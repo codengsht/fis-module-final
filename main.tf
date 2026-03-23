@@ -5,6 +5,7 @@ locals {
   module_version = "1.0.0"
 
   tags = merge(var.tags, {
+    Name          = var.name
     ModuleVersion = local.module_version
   })
 

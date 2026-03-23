@@ -51,6 +51,7 @@ module "lambda_fault_injection" {
   name        = "lambda-fault-injection"
   description = "Lambda fault injection experiment"
   role_arn    = aws_iam_role.fis.arn
+  region      = "us-east-1"
 
   tags = {
     Environment = "development"

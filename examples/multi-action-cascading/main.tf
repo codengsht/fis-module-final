@@ -51,6 +51,7 @@ module "multi_action_experiment" {
   name        = "multi-action-cascading"
   description = "Multi-action cascading failure experiment"
   role_arn    = aws_iam_role.fis.arn
+  region      = "us-east-1"
 
   tags = {
     Environment = "development"

@@ -51,6 +51,7 @@ module "network_latency_experiment" {
   name        = "network-latency-ssm"
   description = "Network latency injection via SSM"
   role_arn    = aws_iam_role.fis.arn
+  region      = "us-east-1"
 
   tags = {
     Environment = "development"
