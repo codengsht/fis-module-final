@@ -5,7 +5,7 @@ locals {
   module_version = "1.0.0"
 
   tags = merge(var.tags, {
-    Name          = var.name
+    Name          = var.experiment_template_name
     ModuleVersion = local.module_version
   })
 
@@ -89,7 +89,7 @@ resource "aws_fis_experiment_template" "main" {
     log_schema_version = var.log_schema_version
 
     cloudwatch_logs_configuration {
-      log_group_arn = var.cloudwatch_log_group_arn
+      log_group_arn = "${aws_cloudwatch_log_group.fis_experiment_log_group.arn}:*"
     }
 
     dynamic "s3_configuration" {

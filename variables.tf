@@ -1,4 +1,4 @@
-variable "name" {
+variable "experiment_template_name" {
   type        = string
   description = "Name for the experiment template"
 }
@@ -27,11 +27,6 @@ variable "role_arn" {
 variable "tags" {
   type        = map(string)
   description = "Tags to apply to the experiment template"
-}
-
-variable "cloudwatch_log_group_arn" {
-  type        = string
-  description = "CloudWatch Log Group ARN for experiment logging"
 }
 
 variable "targets" {
@@ -98,4 +93,14 @@ variable "experiment_options" {
   })
   default     = null
   description = "Override experiment options (defaults to single-account targeting and fail on empty targets)"
+}
+
+variable "cloudwatch_log_group_retention_days" {
+  description = "value"
+  default = 1
+}
+
+variable "cmk_key_arn_log_group"{
+  description = "The arn of the cmk for the kms encryption of log group"
+  type = string
 }

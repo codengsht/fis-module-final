@@ -3,16 +3,6 @@ output "experiment_template_id" {
   value       = aws_fis_experiment_template.main.id
 }
 
-output "experiment_template_arn" {
-  description = "The ARN of the FIS experiment template"
-  value       = "arn:aws:fis:${data.aws_region.main.name}:${data.aws_caller_identity.main.account_id}:experiment-template/${aws_fis_experiment_template.main.id}"
-}
-
-output "experiment_template_name" {
-  description = "The name of the experiment template"
-  value       = var.name
-}
-
 output "experiment_template_description" {
   description = "The description of the experiment template"
   value       = var.description
@@ -45,7 +35,7 @@ output "stop_condition_count" {
 
 output "cloudwatch_log_group_arn" {
   description = "The CloudWatch Log Group ARN used for experiment logging"
-  value       = var.cloudwatch_log_group_arn
+  value       = aws_cloudwatch_log_group.fis_experiment_log_group.arn
 }
 
 output "module_version" {
