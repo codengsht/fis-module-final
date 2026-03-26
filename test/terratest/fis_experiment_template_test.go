@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gruntwork-io/terratest/modules/random"
 	"github.com/gruntwork-io/terratest/modules/terraform"
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/stretchr/testify/assert"
@@ -17,31 +16,17 @@ import (
 // ---------------------------------------------------------------------------
 
 func TestFisExperimentTemplate(t *testing.T) {
-	// Apply shared IAM fixtures once for the entire suite.
-	sharedFixturesDir := "../examples/shared-fixtures"
-	sharedOpts := &terraform.Options{
-		TerraformDir: sharedFixturesDir,
-		NoColor:      true,
-	}
-
-	// Use t.Cleanup instead of defer so the shared fixture is destroyed
-	// AFTER all parallel subtests complete, not when this function returns.
-	t.Cleanup(func() { terraform.Destroy(t, sharedOpts) })
-	terraform.InitAndApply(t, sharedOpts)
-
-	fisRoleArn := terraform.Output(t, sharedOpts, "fis_role_arn")
-	require.NotEmpty(t, fisRoleArn, "shared-fixtures fis_role_arn output must not be empty")
-
-	// --- Baseline single-action subtest ---
-
 	t.Run("S3Action", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/s3-action", fisRoleArn, random.UniqueId())
+		opts := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
+			TerraformDir: "../examples/s3-action",
+			NoColor:      true,
+		})
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
-		// Feature: fis-terratest, Property 1: Successful template creation
-		assertTemplateCreated(t, opts)
+		templateID := terraform.Output(t, opts, "experiment_template_id")
+		require.NotEmpty(t, templateID, "experiment_template_id must not be empty")
 
 		// Feature: fis-terratest, Property 2: Action names output matches configured action names
 		actionNames := terraform.OutputList(t, opts, "action_names")
@@ -58,16 +43,17 @@ func TestFisExperimentTemplate(t *testing.T) {
 		assert.Equal(t, "1", stopConditionCount)
 	})
 
-	// --- Multi-action and state validation subtests ---
-
 	t.Run("MultiAction", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/multi-action", fisRoleArn, random.UniqueId())
+		opts := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
+			TerraformDir: "../examples/multi-action",
+			NoColor:      true,
+		})
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
-		// Feature: fis-terratest, Property 1: Successful template creation
-		assertTemplateCreated(t, opts)
+		templateID := terraform.Output(t, opts, "experiment_template_id")
+		require.NotEmpty(t, templateID, "experiment_template_id must not be empty")
 
 		// Feature: fis-terratest, Property 2: Action names output matches configured action names
 		actionNames := terraform.OutputList(t, opts, "action_names")
@@ -148,12 +134,15 @@ func TestFisExperimentTemplate(t *testing.T) {
 
 	t.Run("ActionChaining", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/action-chaining", fisRoleArn, random.UniqueId())
+		opts := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
+			TerraformDir: "../examples/action-chaining",
+			NoColor:      true,
+		})
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
-		// Feature: fis-terratest, Property 1: Successful template creation
-		assertTemplateCreated(t, opts)
+		templateID := terraform.Output(t, opts, "experiment_template_id")
+		require.NotEmpty(t, templateID, "experiment_template_id must not be empty")
 
 		// Feature: fis-terratest, Property 2: Action names output matches configured action names
 		actionNames := terraform.OutputList(t, opts, "action_names")
@@ -205,16 +194,17 @@ func TestFisExperimentTemplate(t *testing.T) {
 		assert.Equal(t, "lambda-target", lambdaFunctionsMapping["value"])
 	})
 
-	// --- Nested fields subtest ---
-
 	t.Run("NestedFields", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/nested-fields", fisRoleArn, random.UniqueId())
+		opts := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
+			TerraformDir: "../examples/nested-fields",
+			NoColor:      true,
+		})
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
-		// Feature: fis-terratest, Property 1: Successful template creation
-		assertTemplateCreated(t, opts)
+		templateID := terraform.Output(t, opts, "experiment_template_id")
+		require.NotEmpty(t, templateID, "experiment_template_id must not be empty")
 
 		// Feature: fis-terratest, Property 2: Action names output matches configured action names
 		actionNames := terraform.OutputList(t, opts, "action_names")
@@ -314,30 +304,6 @@ func TestFisExperimentTemplate(t *testing.T) {
 		}
 	})
 
-}
-
-// ---------------------------------------------------------------------------
-// Helper functions
-// ---------------------------------------------------------------------------
-
-// defaultTerraformOptions constructs terraform.Options for a scenario example
-// directory, passing the shared FIS role ARN.
-func defaultTerraformOptions(t *testing.T, exampleDir string, roleArn string, uniqueID string) *terraform.Options {
-	return terraform.WithDefaultRetryableErrors(t, &terraform.Options{
-		TerraformDir: exampleDir,
-		Vars: map[string]interface{}{
-			"role_arn":  roleArn,
-			"unique_id": uniqueID,
-		},
-		NoColor: true,
-	})
-}
-
-// assertTemplateCreated reads the experiment_template_id output and asserts it
-// is non-empty, confirming the FIS experiment template was created.
-func assertTemplateCreated(t *testing.T, opts *terraform.Options) {
-	templateID := terraform.Output(t, opts, "experiment_template_id")
-	require.NotEmpty(t, templateID, "experiment_template_id must not be empty")
 }
 
 // ---------------------------------------------------------------------------
