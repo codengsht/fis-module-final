@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/gruntwork-io/terratest/modules/random"
 	"github.com/gruntwork-io/terratest/modules/terraform"
@@ -18,7 +17,7 @@ import (
 // ---------------------------------------------------------------------------
 
 func TestFisExperimentTemplate(t *testing.T) {
-	// Apply shared fixtures (KMS key) once for the entire suite.
+	// Apply shared IAM fixtures once for the entire suite.
 	sharedFixturesDir := "../examples/shared-fixtures"
 	sharedOpts := &terraform.Options{
 		TerraformDir: sharedFixturesDir,
@@ -30,9 +29,6 @@ func TestFisExperimentTemplate(t *testing.T) {
 	t.Cleanup(func() { terraform.Destroy(t, sharedOpts) })
 	terraform.InitAndApply(t, sharedOpts)
 
-	kmsKeyArn := terraform.Output(t, sharedOpts, "kms_key_arn")
-	require.NotEmpty(t, kmsKeyArn, "shared-fixtures kms_key_arn output must not be empty")
-
 	fisRoleArn := terraform.Output(t, sharedOpts, "fis_role_arn")
 	require.NotEmpty(t, fisRoleArn, "shared-fixtures fis_role_arn output must not be empty")
 
@@ -40,7 +36,7 @@ func TestFisExperimentTemplate(t *testing.T) {
 
 	t.Run("S3Action", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/s3-action", kmsKeyArn, fisRoleArn, random.UniqueId())
+		opts := defaultTerraformOptions(t, "../examples/s3-action", fisRoleArn, random.UniqueId())
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
@@ -66,7 +62,7 @@ func TestFisExperimentTemplate(t *testing.T) {
 
 	t.Run("MultiAction", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/multi-action", kmsKeyArn, fisRoleArn, random.UniqueId())
+		opts := defaultTerraformOptions(t, "../examples/multi-action", fisRoleArn, random.UniqueId())
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
@@ -143,11 +139,16 @@ func TestFisExperimentTemplate(t *testing.T) {
 
 		expectedLogGroupArn := terraform.Output(t, opts, "cloudwatch_log_group_arn") + ":*"
 		assert.Equal(t, expectedLogGroupArn, logGroupArn)
+
+		logGroupAttrs := getResourceFromState(t, opts, "module.fis.aws_cloudwatch_log_group.fis_experiment_log_group")
+		if kmsKeyID, exists := logGroupAttrs["kms_key_id"]; exists {
+			assert.Empty(t, kmsKeyID, "kms_key_id should not be set on the CloudWatch log group")
+		}
 	})
 
 	t.Run("ActionChaining", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/action-chaining", kmsKeyArn, fisRoleArn, random.UniqueId())
+		opts := defaultTerraformOptions(t, "../examples/action-chaining", fisRoleArn, random.UniqueId())
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
@@ -208,7 +209,7 @@ func TestFisExperimentTemplate(t *testing.T) {
 
 	t.Run("NestedFields", func(t *testing.T) {
 		t.Parallel()
-		opts := defaultTerraformOptions(t, "../examples/nested-fields", kmsKeyArn, fisRoleArn, random.UniqueId())
+		opts := defaultTerraformOptions(t, "../examples/nested-fields", fisRoleArn, random.UniqueId())
 		defer terraform.Destroy(t, opts)
 		terraform.InitAndApply(t, opts)
 
@@ -306,6 +307,11 @@ func TestFisExperimentTemplate(t *testing.T) {
 		require.NotEmpty(t, logGroupArn)
 		expectedLogGroupArn := terraform.Output(t, opts, "cloudwatch_log_group_arn") + ":*"
 		assert.Equal(t, expectedLogGroupArn, logGroupArn)
+
+		logGroupAttrs := getResourceFromState(t, opts, "module.fis.aws_cloudwatch_log_group.fis_experiment_log_group")
+		if kmsKeyID, exists := logGroupAttrs["kms_key_id"]; exists {
+			assert.Empty(t, kmsKeyID, "kms_key_id should not be set on the CloudWatch log group")
+		}
 	})
 
 }
@@ -315,24 +321,16 @@ func TestFisExperimentTemplate(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // defaultTerraformOptions constructs terraform.Options for a scenario example
-// directory, passing the shared KMS key ARN and enabling retryable errors.
-func defaultTerraformOptions(t *testing.T, exampleDir string, kmsKeyArn string, roleArn string, uniqueID string) *terraform.Options {
-	opts := terraform.WithDefaultRetryableErrors(t, &terraform.Options{
+// directory, passing the shared FIS role ARN.
+func defaultTerraformOptions(t *testing.T, exampleDir string, roleArn string, uniqueID string) *terraform.Options {
+	return terraform.WithDefaultRetryableErrors(t, &terraform.Options{
 		TerraformDir: exampleDir,
 		Vars: map[string]interface{}{
-			"kms_key_arn": kmsKeyArn,
-			"role_arn":    roleArn,
-			"unique_id":   uniqueID,
+			"role_arn":  roleArn,
+			"unique_id": uniqueID,
 		},
 		NoColor: true,
 	})
-	// Add KMS key propagation error as retryable — CloudWatch Logs may reject
-	// the key briefly after creation while the key policy propagates.
-	opts.RetryableTerraformErrors["The specified KMS Key Id is not in active state"] = "KMS key policy propagation delay"
-	// Override retry settings AFTER WithDefaultRetryableErrors (which sets its own defaults of 3 retries / 5s).
-	opts.MaxRetries = 10
-	opts.TimeBetweenRetries = 30 * time.Second
-	return opts
 }
 
 // assertTemplateCreated reads the experiment_template_id output and asserts it

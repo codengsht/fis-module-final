@@ -97,10 +97,5 @@ variable "experiment_options" {
 
 variable "cloudwatch_log_group_retention_days" {
   description = "value"
-  default = 1
-}
-
-variable "cmk_key_arn_log_group"{
-  description = "The arn of the cmk for the kms encryption of log group"
-  type = string
+  default     = 1
 }

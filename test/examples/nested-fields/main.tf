@@ -2,11 +2,6 @@ provider "aws" {
   region = "us-east-1"
 }
 
-variable "kms_key_arn" {
-  type        = string
-  description = "KMS key ARN from shared fixtures"
-}
-
 variable "unique_id" {
   type        = string
   description = "Unique suffix for resource names to avoid collisions"
@@ -25,7 +20,6 @@ module "fis" {
   experiment_template_name = "test-nested-fields-${var.unique_id}"
   description              = "Test experiment for nested fields"
   role_arn                 = var.role_arn
-  cmk_key_arn_log_group    = var.kms_key_arn
   tags                     = { Environment = "test" }
 
   targets = [
